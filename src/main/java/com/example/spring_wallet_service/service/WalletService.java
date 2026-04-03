@@ -3,6 +3,10 @@ package com.example.spring_wallet_service.service;
 import com.example.spring_wallet_service.client.ExchangeClient;
 import com.example.spring_wallet_service.component.FeeCalculator;
 import com.example.spring_wallet_service.dto.ExchangeResponseDTO;
+import com.example.spring_wallet_service.exceptions.InsufficientBalanceException;
+import com.example.spring_wallet_service.exceptions.NegativeDepositException;
+import com.example.spring_wallet_service.exceptions.NegativeExchangeException;
+import com.example.spring_wallet_service.exceptions.WalletNotFoundException;
 import com.example.spring_wallet_service.model.Wallet;
 import com.example.spring_wallet_service.repository.WalletRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +22,8 @@ public class WalletService {
     private final WalletRepository walletRepository;
 
     private Wallet getWalletById(Long id) {
-        return walletRepository.findById(id).orElseThrow();
+        return walletRepository.findById(id)
+                .orElseThrow(() -> new WalletNotFoundException(id));
     }
 
     public BigDecimal getBalance(Long id) {
@@ -26,20 +31,20 @@ public class WalletService {
         return wallet.getBalance();
     }
 
-    public void deposit(Long id, BigDecimal amount) throws Exception {
-        if (amount.signum() == -1) throw new Exception("Negative deposit");
+    public void deposit(Long id, BigDecimal amount) {
+        if (amount.signum() == -1) throw new NegativeDepositException();
 
         var wallet = getWalletById(id);
         wallet.setBalance(wallet.getBalance().add(amount));
         walletRepository.save(wallet);
     }
 
-    public ExchangeResponseDTO exchangeToBrl(Long id, BigDecimal amountToExchange) throws Exception {
-        if (amountToExchange.signum() == -1) throw new Exception("Negative amount to exchange");
+    public ExchangeResponseDTO exchangeToBrl(Long id, BigDecimal amountToExchange) {
+        if (amountToExchange.signum() == -1) throw new NegativeExchangeException();
 
         var wallet = getWalletById(id);
         var walletBalance = wallet.getBalance();
-        if (walletBalance.compareTo(amountToExchange) <= 0) throw new Exception("Insufficient balance");
+        if (walletBalance.compareTo(amountToExchange) <= 0) throw new InsufficientBalanceException(id);
 
         var balanceAfterExchange = walletBalance.subtract(amountToExchange);
 
