@@ -44,7 +44,7 @@ public class WalletService {
 
         var wallet = getWalletById(id);
         var walletBalance = wallet.getBalance();
-        if (walletBalance.compareTo(amountToExchange) <= 0) throw new InsufficientBalanceException(id);
+        if (walletBalance.compareTo(amountToExchange) < 0) throw new InsufficientBalanceException(id);
 
         var balanceAfterExchange = walletBalance.subtract(amountToExchange);
 
